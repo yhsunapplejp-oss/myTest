@@ -1,0 +1,49 @@
+import com.liferay.object.model.ObjectDefinition
+import com.liferay.object.model.ObjectEntry
+import com.liferay.object.service.ObjectDefinitionLocalServiceUtil
+import com.liferay.object.service.ObjectEntryLocalServiceUtil
+import com.liferay.portal.kernel.dao.orm.QueryUtil
+import com.liferay.portal.kernel.util.PortalUtil
+
+final String objectDefinitionErc = "c75c33b2-2e5b-3fe9-ec50-1a1cbc05dd1a"
+final long targetGroupId = 34412L
+final String targetUserValue = "33738"
+
+long companyId = PortalUtil.getDefaultCompanyId()
+
+ObjectDefinition od =
+    ObjectDefinitionLocalServiceUtil.fetchObjectDefinitionByExternalReferenceCode(
+        objectDefinitionErc, companyId)
+
+if (od == null) {
+    println "[ERROR] ObjectDefinition not found. erc=${objectDefinitionErc}"
+    return
+}
+
+List<ObjectEntry> entries = ObjectEntryLocalServiceUtil.getObjectEntries(
+    targetGroupId, od.getObjectDefinitionId(), QueryUtil.ALL_POS, QueryUtil.ALL_POS)
+
+println "[INFO] objectDefinitionId=${od.getObjectDefinitionId()}, name=${od.getName()}"
+println "[INFO] groupId=${targetGroupId}, 全件数=${entries.size()}"
+
+List<ObjectEntry> targets = entries.findAll { e ->
+    def v = e.getValues()?.get("user")
+    v != null && String.valueOf(v) == targetUserValue
+}
+
+println "[DRY-RUN] 削除対象件数=${targets.size()}"
+println "----------------------------------------"
+targets.eachWithIndex { e, i ->
+    def vals = e.getValues()
+    println String.format(
+        "%03d) objectEntryId=%d, user=%s, articleId=%s, readStatus=%s, erc=%s",
+        i + 1,
+        e.getObjectEntryId(),
+        String.valueOf(vals.get("user")),
+        String.valueOf(vals.get("articleId")),
+        String.valueOf(vals.get("readStatus")),
+        e.getExternalReferenceCode()
+    )
+}
+println "----------------------------------------"
+println "[DRY-RUN] 完了（削除は実行していません）"
